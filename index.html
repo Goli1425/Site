@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RED GARC SOLUCIONES - Control de Pagos | Fibra Óptica Tucupita</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#060B19',
+                            navy: '#0B132B',
+                            card: '#111C3A',
+                            border: '#1E2D56',
+                            cyan: '#06B6D4',
+                            cyanHover: '#0891B2',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #060B19;
+            color: #F1F5F9;
+        }
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B132B;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1E2D56;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #06B6D4;
+        }
+        .glass-card {
+            background: rgba(17, 28, 58, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(30, 45, 86, 0.8);
+        }
+        .tab-active {
+            background: linear-gradient(135deg, #06B6D4 0%, #2563EB 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.35);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- Notificaciones Toast / Mensajes -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Barra de Navegación Superior -->
+    <header class="sticky top-0 z-40 bg-brand-navy/90 backdrop-blur-md border-b border-brand-border">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+                <!-- Logo y Marca -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white/95 p-1 flex items-center justify-center shadow-lg shadow-cyan-500/20 border border-cyan-400/30 flex-shrink-0 overflow-hidden">
+                        <img src="259622.jpg" alt="Logo RED GARC SOLUCIONES - GR" class="brand-logo-img w-full h-full object-contain rounded-lg" onerror="this.onerror=null;this.src='https://placehold.co/120x120/0B132B/06B6D4?text=GR';">
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-none">
+                            RED <span class="text-cyan-400">GARC SOLUCIONES</span>
+                        </h1>
+                        <p class="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">Fibra Óptica • Tucupita, Delta Amacuro</p>
+                    </div>
+                </div>
+
+                <!-- Selector de Portales -->
+                <nav class="flex items-center bg-brand-dark/80 p-1 rounded-xl border border-brand-border">
+                    <button id="btn-nav-client" onclick="switchPortal('client')" class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all tab-active">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span class="hidden xs:inline">Portal de </span><span>Clientes</span>
+                    </button>
+                    <button id="btn-nav-admin" onclick="switchPortal('admin')" class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Administrador</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Estado de Conexión -->
+    <div class="bg-brand-dark/60 border-b border-brand-border/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+                <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="connection-text" class="text-slate-400">Conectando con la nube...</span>
+            </div>
+            <div class="text-slate-500 hidden sm:block">
+                Sistema de Gestión y Reporte de Pagos en Tiempo Real
+            </div>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- 1. PORTAL DE CLIENTES                                     -->
+        <!-- ========================================================= -->
+        <section id="portal-client" class="space-y-8 animate-fade-in">
+            
+            <!-- Banner de Bienvenida -->
+            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-card via-blue-950/80 to-brand-card border border-brand-border p-6 sm:p-8">
+                <div class="absolute -right-12 -top-12 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                    <div class="max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 text-xs font-semibold border border-cyan-500/30 mb-3">
+                            <i data-lucide="zap" class="w-3.5 h-3.5"></i> Atención Rápida en Tucupita
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Reporta tu pago de mensualidad</h2>
+                        <p class="text-slate-300 text-sm sm:text-base mt-2">
+                            Verifica tu cédula o código de cliente para conocer tu plan y monto a pagar. Envía tu comprobante en segundos y consulta su estado cuando quieras.
+                        </p>
+                    </div>
+                    <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-white/95 p-1.5 flex items-center justify-center shadow-2xl shadow-cyan-500/20 border border-cyan-400/30 flex-shrink-0 self-start sm:self-center">
+                        <img src="259622.jpg" alt="Logo RED GARC SOLUCIONES" class="brand-logo-img w-full h-full object-contain rounded-xl" onerror="this.onerror=null;this.src='https://placehold.co/160x160/0B132B/06B6D4?text=GR';">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. PORTAL DE ADMINISTRADOR                                -->
+        <!-- ========================================================= -->
+        <section id="portal-admin" class="hidden space-y-6 animate-fade-in">
+
+            <!-- Pantalla de Bloqueo por PIN -->
+            <div id="admin-lock-screen" class="max-w-md mx-auto my-10 glass-card rounded-2xl p-6 sm:p-8 text-center shadow-2xl border border-brand-border">
+                <div class="w-24 h-24 mx-auto mb-4 rounded-2xl bg-white/95 p-1.5 border border-cyan-400/40 shadow-lg shadow-cyan-500/20 flex items-center justify-center overflow-hidden">
+                    <img src="259622.jpg" alt="Logo RED GARC SOLUCIONES" class="brand-logo-img w-full h-full object-contain rounded-xl" onerror="this.onerror=null;this.src='https://placehold.co/140x140/0B132B/06B6D4?text=GR';">
+                </div>
+                <h2 class="text-xl font-bold text-white">Acceso de Administrador</h2>
+                <p class="text-sm text-slate-400 mt-1">Ingresa el PIN de seguridad para gestionar pagos y clientes de RED GARC SOLUCIONES.</p>
+                
+                <form onsubmit="unlockAdmin(event)" class="mt-6 space-y-4">
+                    <input type="password" id="admin-pin-input" maxlength="8" inputmode="numeric" placeholder="••••"
+                        class="w-full text-center tracking-[0.5em] text-2xl font-bold bg-brand-dark border border-brand-border rounded-xl px-4 py-3 text-white focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400">
+                    <button type="submit"
+                        class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-sm transition shadow-lg shadow-cyan-500/20">
+                        Ingresar al Panel
+                    </button>
+                </form>
+                <p class="text-[11px] text-slate-500 mt-4">PIN por defecto para prueba: <span class="text-cyan-400 font-mono font-semibold">1234</span></p>
+            </div>
+
+            <!-- Panel Administrativo Desbloqueado -->
+            <div id="admin-dashboard" class="hidden space-y-6">
+                
+                <!-- Encabezado y Acciones Rápidas -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Panel de Control RED GARC SOLUCIONES</h2>
+                        <p class="text-sm text-slate-400">Administración de pagos, clientes y cobranza en tiempo real.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="openLogoSettingsModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-brand-card hover:bg-brand-border border border-brand-border text-cyan-300 font-semibold text-xs sm:text-sm transition">
+                            <i data-lucide="image" class="w-4 h-4"></i>
+                            Cambiar Logo
+                        </button>
+                        <button onclick="openPinSettingsModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-brand-card hover:bg-brand-border border border-brand-border text-slate-300 font-semibold text-xs sm:text-sm transition">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                            Cambiar PIN
+                        </button>
+                        <button onclick="lockAdmin()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-semibold text-xs sm:text-sm transition">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            Salir
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tarjetas de Resumen (KPIs) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- KPI 1: Total Recaudado USD -->
+                    <div class="glass-card rounded-2xl p-5 border-l-4 border-l-emerald-500">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Recaudado (USD)</p>
+                            <div class="w-9 h-9 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-400">
+                                <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <p id="kpi-total-usd" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">$0.00</p>
+                        <p class="text-xs text-emerald-400 mt-1">Pagos aprobados en USD</p>
+                    </div>
+
+                    <!-- KPI 2: Reportes Pendientes -->
+                    <div class="glass-card rounded-2xl p-5 border-l-4 border-l-amber-500">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Pendientes por Verificar</p>
+                            <div class="w-9 h-9 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-400">
+                                <i data-lucide="clock" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <p id="kpi-pending-reports" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">0</p>
+                        <p class="text-xs text-amber-400 mt-1">Reportes esperando revisión</p>
+                    </div>
+
+                    <!-- KPI 3: Clientes Al Día -->
+                    <div class="glass-card rounded-2xl p-5 border-l-4 border-l-cyan-500">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Clientes Al Día</p>
+                            <div class="w-9 h-9 rounded-lg bg-cyan-500/15 flex items-center justify-center text-cyan-400">
+                                <i data-lucide="user-check" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <p id="kpi-clients-active" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">0</p>
+                        <p class="text-xs text-cyan-400 mt-1">Servicio activo</p>
+                    </div>
+
+                    <!-- KPI 4: Con Deuda / Suspendidos -->
+                    <div class="glass-card rounded-2xl p-5 border-l-4 border-l-rose-500">
+                        <div class="flex items-center justify-between">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Deuda / Suspendidos</p>
+                            <div class="w-9 h-9 rounded-lg bg-rose-500/15 flex items-center justify-center text-rose-400">
+                                <i data-lucide="user-x" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <p id="kpi-clients-debt" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">0</p>
+                        <p class="text-xs text-rose-400 mt-1">Pendientes o suspendidos</p>
+                    </div>
+                </div>
+
+                <!-- Resumen Rápido por Zona -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="glass-card rounded-xl px-4 py-3 flex items-center justify-between border border-cyan-500/20">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-cyan-400">Zona Palo Blanco</p>
+                            <p id="zone-stat-palo-blanco" class="text-sm font-bold text-white mt-0.5">0 clientes • $0.00</p>
+                        </div>
+                        <span class="px-2 py-1 rounded-lg bg-cyan-500/10 text-cyan-300 text-xs font-semibold">📍</span>
+                    </div>
+                    <div class="glass-card rounded-xl px-4 py-3 flex items-center justify-between border border-emerald-500/20">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Zona Sagarey</p>
+                            <p id="zone-stat-sagarey" class="text-sm font-bold text-white mt-0.5">0 clientes • $0.00</p>
+                        </div>
+                        <span class="px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 text-xs font-semibold">📍</span>
+                    </div>
+                    <div class="glass-card rounded-xl px-4 py-3 flex items-center justify-between border border-blue-500/20">
+                        <div>
+                            <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-400">Zona Zamuro</p>
+                            <p id="zone-stat-zamuro" class="text-sm font-bold text-white mt-0.5">0 clientes • $0.00</p>
+                        </div>
+                        <span class="px-2 py-1 rounded-lg bg-blue-500/10 text-blue-300 text-xs font-semibold">📍</span>
+                    </div>
+                </div>
+
+                <!-- Navegación de Pestañas Internas del Admin -->
+                <div class="flex items-center gap-2 border-b border-brand-border pb-3">
+                    <button id="tab-btn-payments" onclick="switchAdminTab('payments')" class="px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-cyan-500 text-slate-950">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                        Pagos Reportados
+                    </button>
+                    <button id="tab-btn-clients" onclick="switchAdminTab('clients')" class="px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-slate-300 hover:bg-brand-card">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        Gestión de Clientes
+                    </button>
+                </div>
+
+                <!-- PESTAÑA 1: PAGOS REPORTADOS -->
+                <div id="admin-tab-payments" class="glass-card rounded-2xl overflow-hidden shadow-xl">
+                    <!-- Barra de Filtros y Buscador -->
+                    <div class="p-4 sm:p-5 border-b border-brand-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="setPaymentFilter('Todos')" data-filter="Todos" class="pay-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition">Todos</button>
+                            <button onclick="setPaymentFilter('Pendiente')" data-filter="Pendiente" class="pay-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-dark text-slate-300 hover:text-white border border-brand-border transition">Pendiente</button>
+                            <button onclick="setPaymentFilter('Aprobado')" data-filter="Aprobado" class="pay-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-dark text-slate-300 hover:text-white border border-brand-border transition">Aprobado</button>
+                            <button onclick="setPaymentFilter('Rechazado')" data-filter="Rechazado" class="pay-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-dark text-slate-300 hover:text-white border border-brand-border transition">Rechazado</button>
+                            <select id="admin-filter-payments-zone" onchange="renderPaymentsTable()" class="bg-brand-dark border border-brand-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 focus:outline-none focus:border-cyan-400">
+                                <option value="Todas">Todas las zonas</option>
+                                <option value="Palo Blanco">Palo Blanco</option>
+                                <option value="Sagarey">Sagarey</option>
+                                <option value="Zamuro">Zamuro</option>
+                                <option value="Otra">Otra</option>
+                            </select>
+                        </div>
+                        <div class="relative w-full md:w-72">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="admin-search-payments" oninput="renderPaymentsTable()" placeholder="Buscar por referencia o cédula..."
+                                class="w-full bg-brand-dark border border-brand-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                        </div>
+                    </div>
+
+                    <!-- Tabla de Pagos -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-brand-dark/80 text-[11px] uppercase tracking-wider text-slate-400 border-b border-brand-border">
+                                    <th class="px-4 py-3 font-semibold">Fecha</th>
+                                    <th class="px-4 py-3 font-semibold">Cliente / Cédula</th>
+                                    <th class="px-4 py-3 font-semibold">Zona</th>
+                                    <th class="px-4 py-3 font-semibold">Método / Banco</th>
+                                    <th class="px-4 py-3 font-semibold">Referencia</th>
+                                    <th class="px-4 py-3 font-semibold">Monto</th>
+                                    <th class="px-4 py-3 font-semibold">Estado</th>
+                                    <th class="px-4 py-3 font-semibold text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-payments-body" class="divide-y divide-brand-border/60 text-xs sm:text-sm">
+                                <!-- Se llena dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- PESTAÑA 2: GESTIÓN DE CLIENTES -->
+                <div id="admin-tab-clients" class="hidden glass-card rounded-2xl overflow-hidden shadow-xl">
+                    <!-- Barra Superior de Clientes -->
+                    <div class="p-4 sm:p-5 border-b border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
+                            <div class="relative w-full sm:w-72">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="admin-search-clients" oninput="renderClientsTable()" placeholder="Buscar cliente o cédula..."
+                                    class="w-full bg-brand-dark border border-brand-border rounded-xl pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                            </div>
+                            <select id="admin-filter-clients-zone" onchange="renderClientsTable()" class="bg-brand-dark border border-brand-border rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-cyan-400">
+                                <option value="Todas">Todas las zonas</option>
+                                <option value="Palo Blanco">Palo Blanco</option>
+                                <option value="Sagarey">Sagarey</option>
+                                <option value="Zamuro">Zamuro</option>
+                                <option value="Otra">Otra</option>
+                            </select>
+                        </div>
+                        <button onclick="openClientModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg shadow-cyan-500/20">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            + Nuevo Cliente
+                        </button>
+                    </div>
+
+                    <!-- Tabla de Clientes -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-brand-dark/80 text-[11px] uppercase tracking-wider text-slate-400 border-b border-brand-border">
+                                    <th class="px-4 py-3 font-semibold">Nombre / Cédula</th>
+                                    <th class="px-4 py-3 font-semibold">Teléfono</th>
+                                    <th class="px-4 py-3 font-semibold">Sector / Zona</th>
+                                    <th class="px-4 py-3 font-semibold">Plan / Mensualidad</th>
+                                    <th class="px-4 py-3 font-semibold">Estado</th>
+                                    <th class="px-4 py-3 font-semibold text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-clients-body" class="divide-y divide-brand-border/60 text-xs sm:text-sm">
+                                <!-- Se llena dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-brand-border bg-brand-navy/60 py-5 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/95 p-0.5 flex items-center justify-center border border-cyan-400/30 flex-shrink-0 overflow-hidden">
+                    <img src="259622.jpg" alt="Logo GR - Gregory Rosquel" class="brand-logo-img w-full h-full object-contain rounded-lg" onerror="this.onerror=null;this.src='https://placehold.co/80x80/0B132B/06B6D4?text=GR';">
+                </div>
+                <div>
+                    <p>© 2026 <span class="text-slate-200 font-semibold">RED GARC SOLUCIONES</span> • Fibra Óptica en Tucupita, Delta Amacuro.</p>
+                    <p class="text-cyan-400 font-medium mt-0.5">Gregory Rosquel - Ingeniero Informático | Tel: 0412-0870859</p>
+                </div>
+            </div>
+            <p class="text-slate-500">Plataforma de Control de Pagos en Tiempo Real</p>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODALES                                                   -->
+    <!-- ========================================================= -->
+
+    <!-- Modal: Registrar / Editar Cliente -->
+    <div id="modal-client" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-lg rounded-2xl p-6 shadow-2xl border border-brand-border animate-fade-in">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-brand-border">
+                <h3 id="modal-client-title" class="text-lg font-bold text-white">Nuevo Cliente</h3>
+                <button onclick="closeModal('modal-client')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-client" class="space-y-4">
+                <input type="hidden" id="client-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Nombre Completo *</label>
+                        <input type="text" id="client-name" required placeholder="Ej: Carlos Pérez" class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Cédula o Código *</label>
+                        <input type="text" id="client-cedula" required placeholder="Ej: V-18555444" class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Teléfono *</label>
+                        <input type="text" id="client-phone" required placeholder="0414-0000000" class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Sector / Zona *</label>
+                        <input type="text" id="client-sector" required placeholder="Ej: Sector Palo Blanco" class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Plan Internet *</label>
+                        <select id="client-plan" class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                            <option value="50 Mbps">50 Mbps</option>
+                            <option value="100 Mbps">100 Mbps</option>
+                            <option value="200 Mbps">200 Mbps</option>
+                            <option value="300 Mbps">300 Mbps</option>
+                            <option value="500 Mbps">500 Mbps</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Mensualidad USD *</label>
+                        <input type="number" step="0.01" id="client-fee" required placeholder="25" class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Zona / Sector *</label>
+                        <select id="client-sector" required class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-400">
+                            <option value="Palo Blanco">Palo Blanco</option>
+                            <option value="Sagarey">Sagarey</option>
+                            <option value="Zamuro">Zamuro</option>
+                            <option value="Otra">Otra</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeModal('modal-client')" class="px-4 py-2 rounded-xl bg-brand-dark text-slate-300 hover:text-white text-sm font-semibold">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">Guardar Cliente</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Pago Manual desde Administrador -->
+    <div id="modal-manual-payment" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-lg rounded-2xl p-6 shadow-2xl border border-brand-border animate-fade-in">
+            <div class="flex items-center justify-between pb-4 mb-4 border-b border-brand-border">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="banknote" class="w-5 h-5 text-emerald-400"></i>
+                    Registrar Pago Manual
+                </h3>
+                <button onclick="closeModal('modal-manual-payment')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="form-manual-payment" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Seleccionar Cliente *</label>
+                    <select id="manual-client-select" required class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400">
+                        <!-- Se llena dinámicamente -->
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Método de Pago *</label>
+                        <select id="manual-method" class="w-full bg-brand-navy border border-brand-border rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-400">
+                            <option value="Efectivo USD">Efectivo USD</option>
+                            <option value="Pago Móvil">Pago Móvil</option>
+                            <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+                            <option value="Zelle">Zelle</option>
+    <!-- Modal: Cambiar Logo de la Empresa -->
+    <div id="modal-logo" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-md rounded-2xl p-6 shadow-2xl border border-brand-border animate-fade-in">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-brand-border">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="image" class="w-5 h-5 text-cyan-400"></i>
+                    Logo de la Empresa
+                </h3>
+                <button onclick="closeModal('modal-logo')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-4">
+                <div class="w-32 h-32 mx-auto rounded-2xl bg-white/95 p-2 border border-cyan-400/40 flex items-center justify-center overflow-hidden shadow-lg">
+                    <img id="logo-preview-img" src="259622.jpg" alt="Vista previa del logo" class="brand-logo-img w-full h-full object-contain rounded-xl" onerror="this.onerror=null;this.src='https://placehold.co/160x160/0B132B/06B6D4?text=GR';">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1.5">Subir nueva imagen (JPG, PNG, WebP)</label>
+                    <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoFileSelected(event)"
+                        class="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-cyan-500 file:text-slate-950 hover:file:bg-cyan-400 cursor-pointer bg-brand-navy border border-brand-border rounded-xl p-1.5">
+                    <p class="text-[11px] text-slate-500 mt-1.5">Se recomienda una imagen ligera (menor a 500 KB) para sincronizarla en la nube.</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button type="button" onclick="resetDefaultLogo()" class="px-3.5 py-2 rounded-xl bg-brand-dark hover:bg-brand-border text-slate-300 text-xs font-semibold transition">
+                        Restaurar (259622.jpg)
+                    </button>
+                    <button type="button" onclick="closeModal('modal-logo')" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">
+                        Listo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Cambiar PIN de Administrador -->
+    <div id="modal-pin" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-brand-border animate-fade-in">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-brand-border">
+                <h3 class="text-base font-bold text-white">Configurar PIN Admin</h3>
+                <button onclick="closeModal('modal-pin')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveNewPin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Nuevo PIN (4 a 8 dígitos)</label>
+                    <input type="password" id="new-admin-pin" required minlength="4" maxlength="8" inputmode="numeric" placeholder="••••"
+                        class="w-full text-center tracking-widest text-xl bg-brand-navy border border-brand-border rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-cyan-400">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">Actualizar PIN</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- LÓGICA DE FIREBASE Y APLICACIÓN -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variables globales de entorno y estado
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'red-lgj-tucupita';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+
+        // Estado en memoria
+        let clientsList = [];
+        let paymentsList = [];
+        let adminPin = "1234";
+        let brandLogoSrc = "259622.jpg";
+        let isAdminUnlocked = false;
+        let currentPaymentFilter = "Todos";
+        let verifiedClientForReport = null;
+
+        function applyBrandLogo(src) {
+            brandLogoSrc = src || "259622.jpg";
+            document.querySelectorAll('.brand-logo-img').forEach(img => {
+                img.src = brandLogoSrc;
+            });
+            const preview = document.getElementById('logo-preview-img');
+            if (preview) preview.src = brandLogoSrc;
+        }
+
+        // Sistema de notificaciones Toast (sin alert/confirm)
+        window.showToast = function(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600/95 border-emerald-400/50 text-white',
+                error: 'bg-rose-600/95 border-rose-400/50 text-white',
+                warning: 'bg-amber-600/95 border-amber-400/50 text-white',
+                info: 'bg-brand-card/95 border-cyan-500/50 text-cyan-100'
+            };
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                warning: 'alert-triangle',
+                info: 'info'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-sm font-medium animate-fade-in ${colors[type] || colors.info}`;
+            el.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 flex-shrink-0"></i><span>${message}</span>`;
+            container.appendChild(el);
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        };
+
+        // Inicializar Firebase y Autenticación
+        async function initFirebase() {
+            const dot = document.getElementById('connection-dot');
+            const text = document.getElementById('connection-text');
+
+            if (!firebaseConfig) {
+                dot.className = "w-2 h-2 rounded-full bg-rose-500";
+                text.textContent = "Configuración de nube no disponible";
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                text.textContent = "Conectado en tiempo real";
+
+                subscribeToData();
+            } catch (err) {
+                console.error("Error inicializando Firebase:", err);
+                dot.className = "w-2 h-2 rounded-full bg-rose-500";
+                text.textContent = "Error de conexión";
+                showToast("No se pudo conectar con la base de datos.", "error");
+            }
+        }
+
+        // Rutas estrictas de Firestore (public/data)
+        function getColRef(colName) {
+            return collection(db, 'artifacts', appId, 'public', 'data', colName);
+        }
+
+        function subscribeToData() {
+            if (!currentUser) return;
+
+            // Escuchar Clientes
+            onSnapshot(getColRef('clients'), (snapshot) => {
+                clientsList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                clientsList.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+                updateKPIs();
+                renderClientsTable();
+                populateManualClientSelect();
+            }, (err) => console.error("Error leyendo clientes:", err));
+
+            // Escuchar Pagos Reportados
+            onSnapshot(getColRef('payments'), (snapshot) => {
+                paymentsList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+            // Escuchar Configuración (PIN y Logo)
+            onSnapshot(getColRef('settings'), (snapshot) => {
+                const configDoc = snapshot.docs.find(d => d.id === 'admin_config');
+                if (configDoc) {
+                    if (configDoc.data().pin) {
+                        adminPin = String(configDoc.data().pin);
+                    }
+                    if (configDoc.data().logoUrl) {
+                        applyBrandLogo(configDoc.data().logoUrl);
+                    }
+                }
+            }, (err) => console.error("Error leyendo configuración:", err));
+        }
+
+        // =========================================================
+        // NAVEGACIÓN ENTRE PORTALES Y PESTAÑAS
+        // =========================================================
+        window.switchPortal = function(portal) {
+            const clientSec = document.getElementById('portal-client');
+            const adminSec = document.getElementById('portal-admin');
+            const btnClient = document.getElementById('btn-nav-client');
+            const btnAdmin = document.getElementById('btn-nav-admin');
+
+            if (portal === 'client') {
+                clientSec.classList.remove('hidden');
+                adminSec.classList.add('hidden');
+                btnClient.className = "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all tab-active";
+                btnAdmin.className = "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all";
+            } else {
+                clientSec.classList.add('hidden');
+                adminSec.classList.remove('hidden');
+                btnAdmin.className = "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all tab-active";
+                btnClient.className = "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-all";
+                if (isAdminUnlocked) {
+                    document.getElementById('admin-lock-screen').classList.add('hidden');
+                    document.getElementById('admin-dashboard').classList.remove('hidden');
+                }
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.switchAdminTab = function(tab) {
+            const payTab = document.getElementById('admin-tab-payments');
+            const cliTab = document.getElementById('admin-tab-clients');
+            const btnPay = document.getElementById('tab-btn-payments');
+            const btnCli = document.getElementById('tab-btn-clients');
+
+            if (tab === 'payments') {
+                payTab.classList.remove('hidden');
+                cliTab.classList.add('hidden');
+                btnPay.className = "px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-cyan-500 text-slate-950";
+                btnCli.className = "px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-slate-300 hover:bg-brand-card";
+            } else {
+                payTab.classList.add('hidden');
+                cliTab.classList.remove('hidden');
+                btnCli.className = "px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-cyan-500 text-slate-950";
+                btnPay.className = "px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 text-slate-300 hover:bg-brand-card";
+            }
+        };
+
+        // =========================================================
+        // LÓGICA DEL PORTAL DE CLIENTES
+        // =========================================================
+        window.verifyClientByInput = function() {
+            const raw = document.getElementById('report-cedula').value.trim().toLowerCase();
+            const resultBox = document.getElementById('client-verify-result');
+            if (!raw) {
+                showToast("Ingresa tu cédula o código para verificar.", "warning");
+                return;
+            }
+
+            const found = clientsList.find(c =>
+                (c.cedula || '').toLowerCase() === raw ||
+                (c.cedula || '').toLowerCase().replace(/[^a-z0-9]/g, '') === raw.replace(/[^a-z0-9]/g, '') ||
+                (c.code || '').toLowerCase() === raw
+            );
+
+            resultBox.classList.remove('hidden');
+            if (found) {
+                verifiedClientForReport = found;
+                document.getElementById('report-amount').value = found.fee || '';
+                document.getElementById('report-currency').value = 'USD';
+                const sectorEl = document.getElementById('report-sector');
+                if (sectorEl && ['Palo Blanco', 'Sagarey', 'Zamuro', 'Otra'].includes(found.sector)) {
+                    sectorEl.value = found.sector;
+                }
+                resultBox.className = "mt-3 rounded-lg p-3.5 text-sm border bg-emerald-500/10 border-emerald-500/30 text-emerald-100";
+                resultBox.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="font-bold text-white flex items-center gap-1.5">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> ${found.name}
+                            </p>
+                            <p class="text-xs text-slate-300 mt-0.5">📍 ${found.sector || 'Sin zona'} • Plan ${found.plan || 'Fibra'}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-[11px] text-slate-400">Mensualidad</p>
+                            <p class="font-extrabold text-emerald-400 text-base">$${Number(found.fee || 0).toFixed(2)} USD</p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                verifiedClientForReport = null;
+                resultBox.className = "mt-3 rounded-lg p-3.5 text-sm border bg-amber-500/10 border-amber-500/30 text-amber-200";
+                resultBox.innerHTML = `
+                    <p class="font-semibold flex items-center gap-1.5">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-amber-400"></i>
+                        No se encontró en la lista registrada.
+                    </p>
+                    <p class="text-xs text-slate-300 mt-1">Aún puedes enviar tu reporte de pago y nuestro equipo lo verificará manualmente con tu cédula.</p>
+                `;
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        // Enviar reporte de pago
+        document.getElementById('form-payment-report').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast("Esperando conexión con el servidor...", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-submit-report');
+            btn.disabled = true;
+            btn.innerHTML = `<span class="animate-pulse">Enviando reporte...</span>`;
+
+            const cedula = document.getElementById('report-cedula').value.trim();
+            const matched = verifiedClientForReport || clientsList.find(c => (c.cedula || '').toLowerCase() === cedula.toLowerCase());
+
+            const payload = {
+                clientId: matched ? matched.id : null,
+                clientName: matched ? matched.name : "Cliente por verificar",
+                cedula: cedula,
+                sector: document.getElementById('report-sector').value || (matched ? matched.sector : 'Otra'),
+                method: document.getElementById('report-method').value,
+                bank: document.getElementById('report-bank').value,
+                reference: document.getElementById('report-reference').value.trim(),
+                amount: parseFloat(document.getElementById('report-amount').value) || 0,
+                currency: document.getElementById('report-currency').value,
+                date: document.getElementById('report-date').value,
+                notes: document.getElementById('report-notes').value.trim(),
+                status: 'Pendiente',
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                await addDoc(getColRef('payments'), payload);
+                showToast("¡Reporte de pago enviado con éxito! Estado: Pendiente.", "success");
+                document.getElementById('form-payment-report').reset();
+                document.getElementById('report-date').value = new Date().toISOString().split('T')[0];
+                document.getElementById('client-verify-result').classList.add('hidden');
+                verifiedClientForReport = null;
+            } catch (err) {
+                console.error("Error enviando reporte:", err);
+                showToast("Error al guardar el reporte. Intenta de nuevo.", "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5"></i> Enviar Reporte de Pago`;
+                if (window.lucide) lucide.createIcons();
+            }
+        });
+
+        // Consultar estado de pago
+        window.lookupPaymentStatus = function() {
+            const q = document.getElementById('lookup-query').value.trim().toLowerCase();
+            const container = document.getElementById('lookup-results');
+            if (!q) {
+                showToast("Escribe tu cédula o número de referencia.", "warning");
+                return;
+            }
+
+            const matches = paymentsList.filter(p =>
+                (p.cedula || '').toLowerCase().includes(q) ||
+                (p.reference || '').toLowerCase().includes(q)
+            );
+
+            if (matches.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-6 text-slate-400 text-sm border border-dashed border-brand-border rounded-xl">
+                        No se encontraron reportes con "<strong>${q}</strong>".
+                    </div>`;
+                return;
+            }
+
+        window.openLogoSettingsModal = function() {
+            const preview = document.getElementById('logo-preview-img');
+            if (preview) preview.src = brandLogoSrc;
+            document.getElementById('logo-file-input').value = '';
+            document.getElementById('modal-logo').classList.remove('hidden');
+        };
+
+        window.handleLogoFileSelected = function(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            if (file.size > 700 * 1024) {
+                showToast("La imagen es muy pesada. Usa un archivo menor a 700 KB.", "warning");
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const dataUrl = e.target.result;
+                applyBrandLogo(dataUrl);
+                try {
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'admin_config'), {
+                        pin: adminPin,
+                        logoUrl: dataUrl
+                    }, { merge: true });
+                    showToast("Logo actualizado y guardado en la nube.", "success");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Logo aplicado localmente, pero no se pudo guardar en la nube.", "warning");
+                }
+            };
+            reader.readAsDataURL(file);
+        };
+
+        window.resetDefaultLogo = async function() {
+            applyBrandLogo("259622.jpg");
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'admin_config'), {
+                    pin: adminPin,
+                    logoUrl: "259622.jpg"
+                }, { merge: true });
+                showToast("Logo restaurado a 259622.jpg.", "info");
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.openPinSettingsModal = function() {
+            document.getElementById('new-admin-pin').value = '';
+            document.getElementById('modal-pin').classList.remove('hidden');
+        };
+
+        window.saveNewPin = async function(e) {
+            e.preventDefault();
+            const newPin = document.getElementById('new-admin-pin').value.trim();
+            if (newPin.length < 4) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'admin_config'), { pin: newPin }, { merge: true });
+                adminPin = newPin;
+                closeModal('modal-pin');
+                showToast("PIN de administrador actualizado.", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Error al actualizar el PIN.", "error");
+            }
+        };
+
+        function updateKPIs() {
+            const totalUSD = paymentsList
+                .filter(p => p.status === 'Aprobado' && p.currency === 'USD')
+                .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+            const pendingReports = paymentsList.filter(p => p.status === 'Pendiente').length;
+            const activeClients = clientsList.filter(c => c.status === 'Al Día').length;
+            const debtClients = clientsList.filter(c => c.status === 'Pendiente' || c.status === 'Suspendido').length;
+
+            document.getElementById('kpi-total-usd').textContent = `$${totalUSD.toFixed(2)}`;
+            document.getElementById('kpi-pending-reports').textContent = pendingReports;
+            document.getElementById('kpi-clients-active').textContent = activeClients;
+            document.getElementById('kpi-clients-debt').textContent = debtClients;
+
+            // Actualizar resumen por zona
+            const zoneMap = [
+                { name: 'Palo Blanco', id: 'zone-stat-palo-blanco' },
+                { name: 'Sagarey', id: 'zone-stat-sagarey' },
+                { name: 'Zamuro', id: 'zone-stat-zamuro' }
+            ];
+            zoneMap.forEach(z => {
+                const el = document.getElementById(z.id);
+                if (!el) return;
+                const count = clientsList.filter(c => (c.sector || '').toLowerCase() === z.name.toLowerCase()).length;
+                const usd = paymentsList
+                    .filter(p => p.status === 'Aprobado' && p.currency === 'USD' && (p.sector || '').toLowerCase() === z.name.toLowerCase())
+                    .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+                el.textContent = `${count} cliente${count === 1 ? '' : 's'} • $${usd.toFixed(2)}`;
+            });
+        }
+
+        function getZoneBadge(sector) {
+            const s = sector || 'Otra';
+            if (s === 'Palo Blanco') {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">${s}</span>`;
+            }
+            if (s === 'Sagarey') {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${s}</span>`;
+            }
+            if (s === 'Zamuro') {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">${s}</span>`;
+            }
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-500/15 text-slate-300 border border-slate-500/30">${s}</span>`;
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'Aprobado' || status === 'Al Día') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">${status}</span>`;
+            }
+            if (status === 'Pendiente') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">${status}</span>`;
+            }
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">${status}</span>`;
+        }
+
+        // Filtros y Tabla de Pagos
+        window.setPaymentFilter = function(filter) {
+            currentPaymentFilter = filter;
+            document.querySelectorAll('.pay-filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = "pay-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition";
+                } else {
+                    btn.className = "pay-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-dark text-slate-300 hover:text-white border border-brand-border transition";
+                }
+            });
+            renderPaymentsTable();
+        };
+
+        window.renderPaymentsTable = function() {
+            const tbody = document.getElementById('table-payments-body');
+            const query = (document.getElementById('admin-search-payments').value || '').toLowerCase();
+            const zoneFilter = document.getElementById('admin-filter-payments-zone')?.value || 'Todas';
+
+            const filtered = paymentsList.filter(p => {
+                const matchFilter = currentPaymentFilter === 'Todos' || p.status === currentPaymentFilter;
+                const matchZone = zoneFilter === 'Todas' || (p.sector || 'Otra') === zoneFilter;
+                const matchSearch = !query ||
+                    (p.reference || '').toLowerCase().includes(query) ||
+                    (p.cedula || '').toLowerCase().includes(query) ||
+                    (p.clientName || '').toLowerCase().includes(query) ||
+                    (p.sector || '').toLowerCase().includes(query);
+                return matchFilter && matchZone && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-500">No hay reportes de pago para mostrar.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(p => `
+                <tr class="hover:bg-brand-navy/50 transition">
+                    <td class="px-4 py-3 whitespace-nowrap text-slate-300">${p.date || '-'}</td>
+                    <td class="px-4 py-3">
+                        <p class="font-semibold text-white">${p.clientName || 'Sin nombre'}</p>
+                        <p class="text-[11px] text-slate-400">${p.cedula || ''}</p>
+                    </td>
+                    <td class="px-4 py-3 whitespace-nowrap">${getZoneBadge(p.sector)}</td>
+                    <td class="px-4 py-3">
+                        <p class="text-slate-200">${p.method}</p>
+                        <p class="text-[11px] text-slate-400">${p.bank}</p>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-cyan-300 text-xs">${p.reference || 'N/A'}</td>
+                    <td class="px-4 py-3 font-bold text-white whitespace-nowrap">${Number(p.amount).toFixed(2)} ${p.currency}</td>
+                    <td class="px-4 py-3">${getStatusBadge(p.status)}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        ${p.status === 'Pendiente' ? `
+                            <div class="inline-flex items-center gap-1.5">
+                                <button onclick="updatePaymentStatus('${p.id}', 'Aprobado')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Aprobar</button>
+                                <button onclick="updatePaymentStatus('${p.id}', 'Rechazado')" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-xs font-semibold transition">Rechazar</button>
+                            </div>
+                        ` : `<span class="text-[11px] text-slate-500">Procesado</span>`}
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        // Aprobar o Rechazar Pago
+        window.updatePaymentStatus = async function(paymentId, newStatus) {
+            const payment = paymentsList.find(p => p.id === paymentId);
+            if (!payment) return;
+
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'payments', paymentId), {
+                    status: newStatus
+                });
+
+                // Si se aprueba, actualizar estado del cliente a "Al Día"
+                if (newStatus === 'Aprobado') {
+                    const targetClient = payment.clientId
+                        ? clientsList.find(c => c.id === payment.clientId)
+                        : clientsList.find(c => (c.cedula || '').toLowerCase() === (payment.cedula || '').toLowerCase());
+
+                    if (targetClient) {
+                        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'clients', targetClient.id), {
+                            status: 'Al Día',
+                            lastPaymentDate: payment.date || new Date().toISOString().split('T')[0]
+                        });
+                    }
+                }
+
+                showToast(`Pago marcado como ${newStatus}.`, newStatus === 'Aprobado' ? 'success' : 'warning');
+            } catch (err) {
+                console.error(err);
+                showToast("Error al actualizar el estado del pago.", "error");
+            }
+        };
+
+        // Tabla de Clientes
+        window.renderClientsTable = function() {
+            const tbody = document.getElementById('table-clients-body');
+            const query = (document.getElementById('admin-search-clients').value || '').toLowerCase();
+            const zoneFilter = document.getElementById('admin-filter-clients-zone')?.value || 'Todas';
+
+            const filtered = clientsList.filter(c => {
+                const matchZone = zoneFilter === 'Todas' || (c.sector || 'Otra') === zoneFilter;
+                const matchSearch = !query ||
+                    (c.name || '').toLowerCase().includes(query) ||
+                    (c.cedula || '').toLowerCase().includes(query) ||
+                    (c.sector || '').toLowerCase().includes(query);
+                return matchZone && matchSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-500">No hay clientes registrados. Haz clic en "+ Nuevo Cliente" para comenzar.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(c => `
+                <tr class="hover:bg-brand-navy/50 transition">
+                    <td class="px-4 py-3">
+                        <p class="font-semibold text-white">${c.name}</p>
+                        <p class="text-[11px] text-slate-400">${c.cedula}</p>
+                    </td>
+                    <td class="px-4 py-3 text-slate-300">${c.phone || '-'}</td>
+                    <td class="px-4 py-3 whitespace-nowrap">${getZoneBadge(c.sector)}</td>
+                    <td class="px-4 py-3">
+                        <p class="text-cyan-300 font-semibold">${c.plan || '100 Mbps'}</p>
+                        <p class="text-[11px] text-slate-400">$${Number(c.fee || 0).toFixed(2)} USD / mes</p>
+                    </td>
+                    <td class="px-4 py-3">${getStatusBadge(c.status || 'Al Día')}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="openClientModal('${c.id}')" class="p-1.5 rounded-lg bg-brand-dark hover:bg-brand-border text-cyan-400 transition" title="Editar">
+                                <i data-lucide="edit-2" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteClient('${c.id}')" class="p-1.5 rounded-lg bg-brand-dark hover:bg-rose-600/30 text-rose-400 transition" title="Eliminar">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        // Modales CRUD Cliente
+        window.openClientModal = function(clientId = null) {
+            document.getElementById('form-client').reset();
+            if (clientId) {
+                const c = clientsList.find(item => item.id === clientId);
+                if (!c) return;
+                document.getElementById('modal-client-title').textContent = 'Editar Cliente';
+                document.getElementById('client-id').value = c.id;
+                document.getElementById('client-name').value = c.name || '';
+                document.getElementById('client-cedula').value = c.cedula || '';
+                document.getElementById('client-phone').value = c.phone || '';
+                document.getElementById('client-sector').value = c.sector || '';
+                document.getElementById('client-plan').value = c.plan || '100 Mbps';
+                document.getElementById('client-fee').value = c.fee || '';
+                document.getElementById('client-status').value = c.status || 'Al Día';
+            } else {
+                document.getElementById('modal-client-title').textContent = 'Nuevo Cliente';
+                document.getElementById('client-id').value = '';
+            }
+            document.getElementById('modal-client').classList.remove('hidden');
+        };
+
+        document.getElementById('form-client').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('client-id').value;
+            const data = {
+                name: document.getElementById('client-name').value.trim(),
+                cedula: document.getElementById('client-cedula').value.trim(),
+                phone: document.getElementById('client-phone').value.trim(),
+                sector: document.getElementById('client-sector').value.trim(),
+                plan: document.getElementById('client-plan').value,
+                fee: parseFloat(document.getElementById('client-fee').value) || 0,
+                status: document.getElementById('client-status').value
+            };
+
+            try {
+                if (id) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'clients', id), data);
+                    showToast("Cliente actualizado correctamente.", "success");
+                } else {
+                    await addDoc(getColRef('clients'), { ...data, createdAt: new Date().toISOString() });
+                    showToast("Cliente registrado correctamente.", "success");
+                }
+                closeModal('modal-client');
+            } catch (err) {
+                console.error(err);
+                showToast("Error al guardar el cliente.", "error");
+            }
+        });
+
+        window.deleteClient = async function(clientId) {
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'clients', clientId));
+                showToast("Cliente eliminado.", "info");
+            } catch (err) {
+                console.error(err);
+                showToast("Error al eliminar cliente.", "error");
+            }
+        };
+
+        // Pago Manual desde Administrador
+        function populateManualClientSelect() {
+            const select = document.getElementById('manual-client-select');
+            select.innerHTML = clientsList.map(c =>
+                `<option value="${c.id}" data-fee="${c.fee}">${c.name} (${c.cedula}) - $${Number(c.fee).toFixed(2)}</option>`
+            ).join('');
+            select.onchange = () => {
+                const opt = select.options[select.selectedIndex];
+                if (opt && opt.dataset.fee) {
+                    document.getElementById('manual-amount').value = opt.dataset.fee;
+                }
+            };
+        }
+
+        window.openManualPaymentModal = function() {
+            if (clientsList.length === 0) {
+                showToast("Primero registra al menos un cliente.", "warning");
+                return;
+            }
+            populateManualClientSelect();
+            const firstOpt = document.getElementById('manual-client-select').options[0];
+            if (firstOpt) document.getElementById('manual-amount').value = firstOpt.dataset.fee || '';
+            document.getElementById('modal-manual-payment').classList.remove('hidden');
+        };
+
+        document.getElementById('form-manual-payment').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const clientId = document.getElementById('manual-client-select').value;
+            const client = clientsList.find(c => c.id === clientId);
+            if (!client) return;
+
+            const dateVal = document.getElementById('manual-date').value;
+            const payload = {
+                clientId: client.id,
+                clientName: client.name,
+                cedula: client.cedula,
+                sector: client.sector || 'Otra',
+                method: document.getElementById('manual-method').value,
+                bank: 'Caja / Admin',
+                reference: document.getElementById('manual-ref').value.trim() || `MANUAL-${Date.now().toString().slice(-4)}`,
+                amount: parseFloat(document.getElementById('manual-amount').value) || 0,
+                currency: document.getElementById('manual-currency').value,
+                date: dateVal,
+                notes: 'Registrado manualmente por administrador',
+                status: 'Aprobado',
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                await addDoc(getColRef('payments'), payload);
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'clients', client.id), {
+                    status: 'Al Día',
+                    lastPaymentDate: dateVal
+                });
+                closeModal('modal-manual-payment');
+                showToast("Pago manual registrado y cliente actualizado a Al Día.", "success");
+            } catch (err) {
+                console.error(err);
+                showToast("Error al registrar pago manual.", "error");
+            }
+        });
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        // Arranque
+        initUI();
+        initFirebase();
+    </script>
+</body>
+</html>
